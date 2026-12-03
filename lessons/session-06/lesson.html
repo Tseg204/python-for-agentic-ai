@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 6: Dictionaries</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fbfaf7; --card: #ffffff; --line: #e4e2db;
+  --text: #16150f; --text-2: #55534c; --muted: #85837a;
+  --accent: #2a78d6; --accent-soft: #e6f0fb;
+  --code-bg: #f3f1ec; --term-bg: #1d1d1b; --term-text: #e9e7df;
+  --good: #1f7a3d; --good-soft: #e5f4ea; --warn: #9a5b00; --warn-soft: #fdf1dc;
+  --bad: #b3261e; --bad-soft: #fbe7e5;
+  --str: #b0461e; --num: #6250d6; --kw: #a3247a;
+  --hl: #fff4c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #171716; --card: #21211f; --line: #363633;
+    --text: #f0efea; --text-2: #c4c2b8; --muted: #8f8d85;
+    --accent: #5a9cf0; --accent-soft: #1d2c40;
+    --code-bg: #2a2a27; --term-bg: #0f0f0e; --term-text: #e9e7df;
+    --good: #7dd492; --good-soft: #1c3324; --warn: #f3b34c; --warn-soft: #3a2c14;
+    --bad: #f28b82; --bad-soft: #3d1f1d;
+    --str: #f0936b; --num: #a99cf5; --kw: #e88bc8;
+    --hl: #3d3517;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171716; --card: #21211f; --line: #363633;
+  --text: #f0efea; --text-2: #c4c2b8; --muted: #8f8d85;
+  --accent: #5a9cf0; --accent-soft: #1d2c40;
+  --code-bg: #2a2a27; --term-bg: #0f0f0e; --term-text: #e9e7df;
+  --good: #7dd492; --good-soft: #1c3324; --warn: #f3b34c; --warn-soft: #3a2c14;
+  --bad: #f28b82; --bad-soft: #3d1f1d;
+  --str: #f0936b; --num: #a99cf5; --kw: #e88bc8;
+  --hl: #3d3517;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+.kicker { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 8px; }
+h2 { font-size: 22px; margin: 0 0 8px; }
+.lead { color: var(--text-2); font-size: 19px; margin: 0; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-top: 20px; }
+.step { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 600;
+  font-size: 13px; padding: 2px 10px; border-radius: 99px; margin-bottom: 8px; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; }
+code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; }
+pre { background: var(--code-bg); padding: 14px 16px; border-radius: 10px; overflow-x: auto; margin: 12px 0; }
+pre code { background: none; padding: 0; }
+.s { color: var(--str); } .n { color: var(--num); } .c { color: var(--muted); } .k { color: var(--kw); font-weight: 600; }
+.term { background: var(--term-bg); color: var(--term-text); border-radius: 10px; padding: 14px 16px; min-height: 52px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; overflow-x: auto; white-space: pre-wrap; }
+.note { background: var(--warn-soft); border-radius: 10px; padding: 12px 16px; margin-top: 12px; }
+.note b { color: var(--warn); }
+.tip { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin-top: 12px; }
+
+button { font: inherit; font-size: 15px; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); }
+button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+.btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+
+/* agent loop diagram */
+.cycle { display: block; margin: 14px auto 0; max-width: 100%; height: auto; }
+.cycle .box { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+.cycle .box.on { fill: var(--accent-soft); stroke: var(--accent); }
+.cycle text { fill: var(--text); font: 600 15px -apple-system, BlinkMacSystemFont, sans-serif; text-anchor: middle; }
+.cycle .sub { fill: var(--muted); font-weight: 400; font-size: 12px; }
+.cycle .arrow { stroke: var(--muted); stroke-width: 2; fill: none; marker-end: url(#ah); }
+.cycle .exit { stroke: var(--good); }
+.cycle .exitT { fill: var(--good); font-size: 13px; }
+
+/* tracer */
+.tracer { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+.codebox { background: var(--code-bg); border-radius: 10px; padding: 10px 0; overflow-x: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; }
+.codebox .ln { padding: 1px 16px 1px 12px; white-space: pre; border-left: 4px solid transparent; }
+.codebox .ln .num { color: var(--muted); display: inline-block; width: 22px; user-select: none; }
+.codebox .ln.cur { background: var(--hl); border-left-color: var(--warn); }
+.side { display: flex; gap: 10px; flex-wrap: wrap; }
+.vars { flex: 1 1 200px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.vars .h, .why-now .h { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.vars .v { font-family: ui-monospace, "SF Mono", Menlo, monospace; margin-top: 4px; }
+.vars .v.changed { color: var(--good); font-weight: 700; }
+.why-now { flex: 2 1 260px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.chip { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 700; font-size: 13px;
+  padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+.chip.t { background: var(--good-soft); color: var(--good); }
+.chip.f { background: var(--bad-soft); color: var(--bad); }
+.counter { font-size: 14px; color: var(--muted); }
+
+/* range boxes */
+.boxes { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.nb { width: 48px; height: 48px; border-radius: 10px; border: 2px solid var(--accent); background: var(--accent-soft);
+  display: grid; place-items: center; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 700; color: var(--accent);
+  animation: pop .3s ease; }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.slider { margin-top: 12px; }
+.slider label { display: flex; justify-content: space-between; font-size: 15px; }
+.slider input[type=range] { width: 100%; accent-color: var(--accent); }
+
+/* compare */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.two > div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.two h3 { margin: 0 0 4px; font-size: 17px; }
+.two p { margin: 0; font-size: 15px; color: var(--text-2); }
+@media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+
+/* predict */
+.q { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+.q .choices { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.q .choices button { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; white-space: pre; text-align: left; }
+.q .choices button.right { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.q .choices button.wrong { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.q .why { display: none; margin-top: 10px; color: var(--text-2); }
+.q.answered .why { display: block; }
+
+ul.mistakes { padding-left: 20px; margin: 8px 0 0; }
+.next { text-align: center; color: var(--text-2); margin-top: 28px; }
+ul.mistakes li { margin-bottom: 8px; }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.kv .k, .kv .v { border-radius: 10px; padding: 10px 14px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; }
+.kv .k { background: var(--accent-soft); color: var(--accent); border: 2px solid var(--accent); cursor: pointer; text-align: left; }
+.kv .k.sel { background: var(--accent); color: #fff; }
+.kv .v { border: 1px solid var(--line); background: var(--code-bg); color: var(--text-2); }
+.kv .v.hit { border-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 700; }
+.kvh { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chat { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.bub { max-width: 80%; padding: 8px 14px; border-radius: 14px; font-size: 15px; }
+.bub small { display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; opacity: .75; }
+.bub.user { align-self: flex-end; background: var(--accent); color: #fff; }
+.bub.assistant { align-self: flex-start; background: var(--code-bg); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Session 6 of 20 · Python for Agentic AI</div>
+  <h1>Dictionaries</h1>
+  <p class="lead">A list keeps things in order. A dictionary keeps things by name. Every chat message you send an AI is one.</p>
+
+  <section>
+    <span class="step">Why this matters</span>
+    <h2>A chat message is a dictionary</h2>
+    <p>When your agent talks to Claude, each message has two parts: <b>who</b> said it and <b>what</b> they said. Python stores that as a <b>dictionary</b> (dict for short): a bunch of <b>key → value</b> pairs, like labels on a form. And the chat history? That's a <b>list of dicts</b>, which you already know how to loop over.</p>
+    <pre><code id="whySrc"></code></pre>
+    <div class="chat" id="chat"></div>
+  </section>
+
+  <section>
+    <span class="step">Step 1</span>
+    <h2>Make one and look things up</h2>
+    <p>A dict uses curly braces <code>{ }</code>. Each pair is <code>key: value</code>, separated by commas. You look a value up by its <b>key</b>, in square brackets. No counting positions like in a list. Click a key.</p>
+    <pre><code id="kvSrc"></code></pre>
+    <div class="kvh"><span>keys</span><span>values</span></div>
+    <div class="kv" id="kv"></div>
+    <div class="term" id="kvOut" style="margin-top:12px"></div>
+    <div class="tip">Keys are usually strings, so they need quotes: <code>settings["model"]</code>. Without quotes Python thinks <code>model</code> is a variable and crashes.</div>
+  </section>
+
+  <section>
+    <span class="step">Step 2</span>
+    <h2>Change a value, add a new one</h2>
+    <p>Same square-bracket syntax, but on the left of an <code>=</code>. If the key exists, you change it. If it doesn't, Python adds it.</p>
+    <div id="t1"></div>
+  </section>
+
+  <section>
+    <span class="step">Step 3</span>
+    <h2>When the key isn't there</h2>
+    <p>Ask for a key that doesn't exist and Python crashes with a <code>KeyError</code>. Agents get messy data all the time, so there are two safe tools: <code>.get()</code> gives a backup value, and <code>in</code> asks "is this key here?". Try each one.</p>
+    <pre><code id="gSrc"></code></pre>
+    <div class="btns" id="gBtns"></div>
+    <div class="term" id="gOut" style="margin-top:12px"></div>
+    <div class="note"><b>Remember:</b> <code>in</code> on a dict checks the <b>keys</b>, not the values. <code>"model" in settings</code> is True, <code>"haiku" in settings</code> is False.</div>
+  </section>
+
+  <section>
+    <span class="step">Step 4</span>
+    <h2>A list of dicts: the chat history</h2>
+    <p>Put it together. Loop through the list, and use the keys on each dict. Notice the quotes: the f-string uses <code>"</code> outside and <code>'</code> inside, so they don't clash.</p>
+    <div id="t2"></div>
+    <p style="margin-top:14px">To add a new message, <code>append</code> a dict, just like you appended strings to a list:</p>
+<pre><code id="apSrc"></code></pre>
+  </section>
+
+  <section>
+    <span class="step">Which one?</span>
+    <h2>List or dict?</h2>
+    <div class="two">
+      <div><h3>List</h3><p>Many similar things in order: messages, tasks, results. You get them by position or by looping.</p></div>
+      <div><h3>Dict</h3><p>One thing with named parts: a message, the settings. You get each part by its key.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="step">Step 5</span>
+    <h2>Predict the output</h2>
+    <p>Guess first, then click.</p>
+    <div id="quiz"></div>
+  </section>
+
+  <section>
+    <span class="step">Watch out</span>
+    <h2>Common beginner mistakes</h2>
+    <ul class="mistakes">
+      <li><b>Forgetting quotes on the key:</b> <code>msg["role"]</code>, not <code>msg[role]</code>.</li>
+      <li><b>Typos in the key:</b> <code>"Role"</code> and <code>"role"</code> are different keys. Python is picky and gives a <code>KeyError</code>.</li>
+      <li><b>Using a number like a list:</b> <code>msg[0]</code> doesn't mean "first item" in a dict. It looks for a key called <code>0</code>.</li>
+      <li><b>Colon vs equals:</b> inside <code>{ }</code> you write <code>"role": "user"</code>. Outside, you write <code>msg["role"] = "user"</code>.</li>
+      <li><b>Same quotes inside an f-string:</b> <code>f"{msg["role"]}"</code> can break. Use <code>f"{msg['role']}"</code>.</li>
+    </ul>
+  </section>
+
+  <p class="next">Next: open <code>lessons/session-06/exercise.py</code> and build your agent's messages and settings.</p>
+</main>
+
+<script>
+const el = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const KW = /\b(for|in|while|if|else|break|print|range|len|True|False)\b/g;
+function highlight(line) {
+  return line.split(/((?:f?"[^"]*")|(?:#.*$))/).map(part => {
+    if (!part) return '';
+    if (part.startsWith('#')) return `<span class="c">${esc(part)}</span>`;
+    if (/^f?"/.test(part)) return `<span class="s">${esc(part)}</span>`;
+    return esc(part).replace(KW, '<span class="k">$1</span>').replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+  }).join('');
+}
+const hl = code => code.split('\n').map(highlight).join('\n');
+
+function tracer(rootId, code, frames) {
+  const root = el(rootId);
+  const lines = code.split('\n');
+  root.innerHTML = `
+    <div class="tracer">
+      <div class="codebox">${lines.map((l, i) => `<div class="ln"><span class="num">${i + 1}</span>${highlight(l)}</div>`).join('')}</div>
+      <div class="side">
+        <div class="vars"><div class="h">Variables</div><div class="vlist"></div></div>
+        <div class="why-now"><div class="h">What's happening</div><div class="wtxt"></div></div>
+      </div>
+      <div class="term"></div>
+    </div>
+    <div class="btns">
+      <button class="on nxt">Next line</button>
+      <button class="all">Run to the end</button>
+      <button class="rst">Reset</button>
+      <span class="counter"></span>
+    </div>`;
+  const lnEls = root.querySelectorAll('.ln');
+  let at = -1;
+  function draw() {
+    lnEls.forEach(e => e.classList.remove('cur'));
+    const f = frames[at];
+    const prev = frames[at - 1];
+    if (f && f.ln != null) lnEls[f.ln].classList.add('cur');
+    const vars = f ? f.vars : {};
+    root.querySelector('.vlist').innerHTML = Object.keys(vars).length
+      ? Object.entries(vars).map(([k, v]) => {
+          const changed = prev && prev.vars[k] !== v;
+          return `<div class="v${changed ? ' changed' : ''}">${esc(k)} = ${esc(v)}</div>`;
+        }).join('')
+      : '<div class="v" style="color:var(--muted)">(none yet)</div>';
+    root.querySelector('.wtxt').innerHTML = f ? f.why : 'Click <b>Next line</b> to start.';
+    root.querySelector('.term').textContent = f ? f.out.join('\n') : '';
+    root.querySelector('.counter').textContent = at < 0 ? '' : at === frames.length - 1 ? 'finished' : `step ${at + 1} of ${frames.length}`;
+    root.querySelector('.nxt').disabled = root.querySelector('.all').disabled = at >= frames.length - 1;
+  }
+  root.querySelector('.nxt').onclick = () => { at++; draw(); };
+  root.querySelector('.all').onclick = () => { at = frames.length - 1; draw(); };
+  root.querySelector('.rst').onclick = () => { at = -1; draw(); };
+  draw();
+}
+
+// ---- Why: chat ----
+const whyCode = `history = [\n    {"role": "user", "content": "hi"},\n    {"role": "assistant", "content": "Hello! How can I help?"},\n    {"role": "user", "content": "What's 2 + 2?"},\n]`;
+el('whySrc').innerHTML = hl(whyCode);
+[['user', 'hi'], ['assistant', 'Hello! How can I help?'], ['user', "What's 2 + 2?"]].forEach(([r, c]) => {
+  const d = document.createElement('div'); d.className = 'bub ' + r;
+  d.innerHTML = `<small>"role": "${r}"</small>${esc(c)}`;
+  el('chat').appendChild(d);
+});
+
+// ---- Step 1: lookup ----
+const pairs = [['"model"', '"claude-haiku-5-5"', 'claude-haiku-5-5'], ['"max_steps"', '5', '5'], ['"verbose"', 'True', 'True']];
+el('kvSrc').innerHTML = hl(`settings = {\n    "model": "claude-haiku-5-5",\n    "max_steps": 5,\n    "verbose": True,\n}`);
+pairs.forEach(([k, v, out], i) => {
+  const kb = document.createElement('button'); kb.className = 'k'; kb.textContent = k;
+  const vb = document.createElement('div'); vb.className = 'v'; vb.textContent = v;
+  kb.onclick = () => {
+    document.querySelectorAll('#kv .k').forEach(e => e.classList.remove('sel'));
+    document.querySelectorAll('#kv .v').forEach(e => e.classList.remove('hit'));
+    kb.classList.add('sel'); vb.classList.add('hit');
+    el('kvOut').textContent = `>>> settings[${k}]\n${out}`;
+  };
+  el('kv').append(kb, vb);
+});
+el('kvOut').textContent = 'Click a key above.';
+
+// ---- Step 2: change / add ----
+(() => {
+  const code = `settings = {"model": "haiku", "max_steps": 5}\nsettings["max_steps"] = 8\nsettings["verbose"] = True\nprint(settings)`;
+  const s0 = '{"model": "haiku", "max_steps": 5}';
+  const s1 = '{"model": "haiku", "max_steps": 8}';
+  const s2 = '{"model": "haiku", "max_steps": 8, "verbose": True}';
+  tracer('t1', code, [
+    { ln: 0, vars: { settings: s0 }, out: [], why: 'Make the dict with two pairs.' },
+    { ln: 1, vars: { settings: s1 }, out: [], why: '<code>"max_steps"</code> already exists, so its value is <b>changed</b> from 5 to 8.' },
+    { ln: 2, vars: { settings: s2 }, out: [], why: '<code>"verbose"</code> is not there yet, so Python <b>adds</b> it at the end.' },
+    { ln: 3, vars: { settings: s2 }, out: [s2], why: 'Print the whole dict.' },
+  ]);
+})();
+
+// ---- Step 3: KeyError / get / in ----
+el('gSrc').innerHTML = hl(`settings = {"model": "claude-haiku-5-5", "max_steps": 5}`);
+[
+  ['settings["model"]', 'claude-haiku-5-5', false],
+  ['settings["timeout"]', "KeyError: 'timeout'\n(Python crashed: there is no \"timeout\" key)", true],
+  ['settings.get("timeout", 30)', '30\n(no key, so you get the backup value)', false],
+  ['settings.get("timeout")', 'None\n(no backup given, so you get None: "nothing here")', false],
+  ['"timeout" in settings', 'False', false],
+  ['"model" in settings', 'True', false],
+].forEach(([c, out, bad]) => {
+  const b = document.createElement('button'); b.textContent = c;
+  b.style.fontFamily = 'ui-monospace, "SF Mono", Menlo, monospace'; b.style.fontSize = '13px';
+  b.onclick = () => {
+    el('gOut').textContent = `>>> ${c}\n${out}`;
+    el('gOut').style.color = bad ? '#f28b82' : '';
+  };
+  el('gBtns').appendChild(b);
+});
+el('gOut').textContent = 'Click an expression to run it.';
+
+// ---- Step 4: list of dicts ----
+(() => {
+  const code = `history = [\n    {"role": "user", "content": "hi"},\n    {"role": "assistant", "content": "hello!"},\n]\nfor msg in history:\n    print(f"{msg['role']}: {msg['content']}")`;
+  const h = '[{"role": "user", ...}, {"role": "assistant", ...}]';
+  const m1 = '{"role": "user", "content": "hi"}', m2 = '{"role": "assistant", "content": "hello!"}';
+  tracer('t2', code, [
+    { ln: 0, vars: { history: h }, out: [], why: 'A list with two dicts inside it.' },
+    { ln: 4, vars: { history: h, msg: m1 }, out: [], why: '<code>msg</code> is the first item, which is a whole dict.' },
+    { ln: 5, vars: { history: h, msg: m1 }, out: ['user: hi'], why: '<code>msg["role"]</code> is "user" and <code>msg["content"]</code> is "hi".' },
+    { ln: 4, vars: { history: h, msg: m2 }, out: ['user: hi'], why: 'Round 2: <code>msg</code> is the second dict.' },
+    { ln: 5, vars: { history: h, msg: m2 }, out: ['user: hi', 'assistant: hello!'], why: 'Same code, different dict, different output.' },
+  ]);
+})();
+el('apSrc').innerHTML = hl(`history.append({"role": "user", "content": "Tell me a joke"})\nprint(len(history))   # one more message than before`);
+
+// ---- Predict ----
+const questions = [
+  { code: 'person = {"name": "Sam", "age": 30}\nprint(person["name"])', choices: ['Sam', 'name', '"Sam"', 'KeyError'], right: 0,
+    why: 'The key "name" is looked up and you get its value, Sam. print shows text without quotes.' },
+  { code: 'd = {"a": 1}\nd["b"] = 2\nprint(len(d))', choices: ['1', '2', '3'], right: 1,
+    why: '"b" is a new key, so it gets added. Now there are 2 pairs.' },
+  { code: 'd = {"a": 1}\nd["a"] = 5\nprint(d["a"])', choices: ['1', '5', '6'], right: 1,
+    why: '"a" already exists, so its value is replaced (not added to). It is 5 now.' },
+  { code: 'd = {"model": "haiku"}\nprint(d.get("timeout", 30))', choices: ['30', 'None', 'KeyError'], right: 0,
+    why: 'There is no "timeout" key, so .get gives the backup value you passed in: 30.' },
+  { code: 'd = {"model": "haiku"}\nprint("haiku" in d)', choices: ['True', 'False'], right: 1,
+    why: 'in checks the keys, not the values. "haiku" is a value, so the answer is False.' },
+  { code: 'chat = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "yo"}]\nprint(chat[1]["content"])', choices: ['hi', 'yo', 'assistant'], right: 1,
+    why: 'chat[1] is the second dict (counting from 0). Then ["content"] gets its content: yo.' },
+];
+const quizEl = el('quiz');
+questions.forEach((qq, qi) => {
+  const wrap = document.createElement('div'); wrap.className = 'q';
+  const pre = document.createElement('pre'); const code = document.createElement('code');
+  code.innerHTML = hl(qq.code); pre.appendChild(code);
+  const label = document.createElement('div'); label.textContent = `${qi + 1}. What does this print?`;
+  const choices = document.createElement('div'); choices.className = 'choices';
+  const why = document.createElement('div'); why.className = 'why'; why.textContent = qq.why;
+  qq.choices.forEach((c, ci) => {
+    const b = document.createElement('button'); b.textContent = c;
+    b.onclick = () => {
+      if (wrap.classList.contains('answered')) return;
+      wrap.classList.add('answered');
+      b.classList.add(ci === qq.right ? 'right' : 'wrong');
+      b.textContent = (ci === qq.right ? '✓ ' : '✗ ') + b.textContent;
+      if (ci !== qq.right) {
+        const r = choices.children[qq.right]; r.classList.add('right'); r.textContent = '✓ ' + r.textContent;
+      }
+    };
+    choices.appendChild(b);
+  });
+  wrap.append(label, pre, choices, why);
+  quizEl.appendChild(wrap);
+});
+</script>
+</body>
+</html>
